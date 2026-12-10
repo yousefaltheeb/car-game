@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة سيارات — محمود</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #111; color: #fff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+  canvas { background: #222; border: 4px solid #444; border-radius: 8px; box-shadow: 0 0 20px rgba(0,0,0,0.5); cursor: crosshair; }
+  .ui { position: absolute; top: 20px; left: 20px; font-size: 24px; font-weight: bold; text-shadow: 2px 2px #000; }
+  .msg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; display: none; }
+  .msg h1 { font-size: 48px; margin-bottom: 10px; color: #e74c3c; }
+  .msg p { font-size: 20px; margin-bottom: 20px; }
+  button { padding: 12px 24px; font-size: 20px; background: #e74c3c; color: white; border: none; border-radius: 6px; cursor: pointer; }
+  button:hover { background: #c0392b; }
+  .controls { position: absolute; bottom: 20px; left: 20px; font-size: 16px; color: #aaa; }
+</style>
+</head>
+<body>
+<div class="ui">النقاط: <span id="score">0</span></div>
+<canvas id="gameCanvas" width="400" height="700"></canvas>
+<div class="msg" id="gameOver">
+  <h1>انتهت اللعبة</h1>
+  <p>النقاط النهائية: <span id="finalScore">0</span></p>
+  <button onclick="resetGame()">العب مرة أخرى</button>
+</div>
+<div class="controls">أسهم لوحة المفاتيح للتحرك يميناً ويساراً</div>
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const finalScoreEl = document.getElementById('finalScore');
+const gameOverEl = document.getElementById('gameOver');
+
+let score = 0;
+let gameActive = true;
+let keys = {};
+
+const player = {
+  x: canvas.width / 2 - 25,
+  y: canvas.height - 100,
+  w: 50,
+  h: 80,
+  speed: 7,
+  color: '#3498db'
+};
+
+let enemies = [];
+let enemyTimer = 0;
+let enemyInterval = 60;
+
+function spawnEnemy() {
+  const w = 40 + Math.random() * 40;
+  const x = Math.random() * (canvas.width - w);
+  const y = -100;
+  const speed = 4 + Math.random() * 4;
+  enemies.push({ x, y, w, h: 70, speed, color: '#e74c3c' });
+}
+
+function update() {
+  if (!gameActive) return;
+
+  if (keys['ArrowLeft'] || keys['a']) player.x -= player.speed;
+  if (keys['ArrowRight'] || keys['d']) player.x += player.speed;
+
+  if (player.x < 0) player.x = 0;
+  if (player.x + player.w > canvas.width) player.x = canvas.width - player.w;
+
+  enemyTimer++;
+  if (enemyTimer >= enemyInterval) {
+    spawnEnemy();
+    enemyTimer = 0;
+    if (enemyInterval > 25) enemyInterval -= 0.2;
+  }
+
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    let e = enemies[i];
+    e.y += e.speed;
+
+    if (e.y > canvas.height) {
+      enemies.splice(i, 1);
+      score++;
+      scoreEl.innerText = score;
+      continue;
+    }
+
+    if (
+      player.x < e.x + e.w &&
+      player.x + player.w > e.x &&
+      player.y < e.y + e.h &&
+      player.y + player.h > e.y
+    ) {
+      gameOver();
+    }
+  }
+
+  requestAnimationFrame(update);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = '#222';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = '#fff';
+  ctx.setLineDash([20, 40]);
+  ctx.beginPath();
+  ctx.moveTo(canvas.width / 2, 0);
+  ctx.lineTo(canvas.width / 2, canvas.height);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = player.color;
+  ctx.fillRect(player.x, player.y, player.w, player.h);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(player.x + 10, player.y + 10, 10, 10);
+  ctx.fillRect(player.x + 30, player.y + 10, 10, 10);
+
+  enemies.forEach(e => {
+    ctx.fillStyle = e.color;
+    ctx.fillRect(e.x, e.y, e.w, e.h);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(e.x + 5, e.y + 10, 8, 8);
+    ctx.fillRect(e.x + e.w - 13, e.y + 10, 8, 8);
+  });
+}
+
+function gameLoop() {
+  update();
+  draw();
+}
+
+function gameOver() {
+  gameActive = false;
+  finalScoreEl.innerText = score;
+  gameOverEl.style.display = 'block';
+}
+
+function resetGame() {
+  score = 0;
+  scoreEl.innerText = '0';
+  enemies = [];
+  enemyTimer = 0;
+  enemyInterval = 60;
+  player.x = canvas.width / 2 - 25;
+  gameActive = true;
+  gameOverEl.style.display = 'none';
+  gameLoop();
+}
+
+window.addEventListener('keydown', e => keys[e.key] = true);
+window.addEventListener('keyup', e => keys[e.key] = false);
+
+gameLoop();
+</script>
+</body>
+</html>
